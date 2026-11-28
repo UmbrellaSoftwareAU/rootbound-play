@@ -511,25 +511,34 @@ html.umb-win #canvas { visibility: hidden; }
     };
   };
   // Phones: when the keyboard opens, fit our windows into the space above it and
-  // keep the box being typed in visible (Matt, 29 Nov).
+  // keep the box being typed in visible (Matt, 29 Nov). The keyboard slides in
+  // over a few hundred ms and fires many resize events; acting on each one made
+  // the window jump about, so this waits until the screen has settled, changes
+  // the window's size once, and scrolls the box into view once per tap.
   (function () {
     var vv = window.visualViewport;
     if (!vv) return;
+    var t = 0, lastH = 0, lastTop = -1, wantScroll = false;
     function fit() {
-      var ovs = document.querySelectorAll('.umb-ov');
-      for (var i = 0; i < ovs.length; i++) {
-        ovs[i].style.top = vv.offsetTop + 'px';
-        ovs[i].style.height = vv.height + 'px';
-        ovs[i].style.bottom = 'auto';
+      var h = Math.round(vv.height), top = Math.round(vv.offsetTop);
+      if (h !== lastH || top !== lastTop) {
+        lastH = h; lastTop = top;
+        var ovs = document.querySelectorAll('.umb-ov');
+        for (var i = 0; i < ovs.length; i++) {
+          ovs[i].style.top = top + 'px';
+          ovs[i].style.height = h + 'px';
+          ovs[i].style.bottom = 'auto';
+        }
       }
       var a = document.activeElement;
-      if (a && a.classList && a.classList.contains('umb-in')) {
-        setTimeout(function () { try { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+      if (wantScroll && a && a.classList && a.classList.contains('umb-in')) {
+        wantScroll = false;
+        try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {}
       }
     }
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('umb-in')) setTimeout(fit, 350); });
+    function later() { clearTimeout(t); t = setTimeout(fit, 180); }
+    vv.addEventListener('resize', later);
+    document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('umb-in')) { wantScroll = true; later(); } });
   })();
   // Matt, 29 Nov: Google Pay showed ~10 s after checkout opened. Warm up Stripe early:
   // connect to its servers at once and fetch Stripe.js quietly once the game has started.
@@ -593,7 +602,7 @@ html.umb-wide #status { top: 40px !important; }
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2063036,"index.wasm":25998895},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2067144,"index.wasm":25998895},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
