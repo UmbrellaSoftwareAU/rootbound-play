@@ -518,26 +518,35 @@ html.umb-win #canvas { visibility: hidden; }
   (function () {
     var vv = window.visualViewport;
     if (!vv) return;
-    var t = 0, lastH = 0, lastTop = -1, wantScroll = false;
+    // Matt, 29 Nov: moving the whole window to the visible area left part of the
+    // game showing and cut the window off on some phones. Now the dark backdrop
+    // always covers the whole screen, and only the padding changes so the card
+    // sits just above the keyboard. The card itself scrolls to the box.
+    var t = 0, wantScroll = false;
     function fit() {
-      var h = Math.round(vv.height), top = Math.round(vv.offsetTop);
-      if (h !== lastH || top !== lastTop) {
-        lastH = h; lastTop = top;
-        var ovs = document.querySelectorAll('.umb-ov');
-        for (var i = 0; i < ovs.length; i++) {
-          ovs[i].style.top = top + 'px';
-          ovs[i].style.height = h + 'px';
-          ovs[i].style.bottom = 'auto';
-        }
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      var top = Math.max(0, Math.round(vv.offsetTop));
+      var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      var ovs = document.querySelectorAll('.umb-ov');
+      for (var i = 0; i < ovs.length; i++) {
+        ovs[i].style.paddingTop = top ? top + 'px' : '';
+        ovs[i].style.paddingBottom = kb ? kb + 'px' : '';
       }
       var a = document.activeElement;
       if (wantScroll && a && a.classList && a.classList.contains('umb-in')) {
         wantScroll = false;
-        try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+        var card = a.closest('.umb-card');
+        if (card) {
+          var r = a.getBoundingClientRect(), c = card.getBoundingClientRect();
+          if (r.bottom + 16 > c.bottom) card.scrollTop += r.bottom + 16 - c.bottom;
+          else if (r.top - 16 < c.top) card.scrollTop -= c.top - (r.top - 16);
+        }
       }
     }
     function later() { clearTimeout(t); t = setTimeout(fit, 180); }
     vv.addEventListener('resize', later);
+    vv.addEventListener('scroll', later);
+    window.addEventListener('scroll', later);
     document.addEventListener('focusin', function (e) { if (e.target.classList && e.target.classList.contains('umb-in')) { wantScroll = true; later(); } });
   })();
   // Matt, 29 Nov: Google Pay showed ~10 s after checkout opened. Warm up Stripe early:
@@ -602,7 +611,7 @@ html.umb-wide #status { top: 40px !important; }
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2067144,"index.wasm":25998895},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2092420,"index.wasm":25998895},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
